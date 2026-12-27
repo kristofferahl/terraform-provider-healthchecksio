@@ -51,5 +51,10 @@ resource "healthchecksio_check" "test_cron" {
 
 ## Attribute Reference
 
-* `ping_url` - Ping URL associated with this check
-* `pause_url` - Pause URL associated with this check
+* `id` - (Sensitive) UUID of the check
+* `ping_url` - (Sensitive) Ping URL associated with this check
+* `pause_url` - (Sensitive) Pause URL associated with this check
+
+Anyone with the check UUID can send pings. Set `sensitive = true` on root
+outputs that expose these attributes. Protect state files and logs, as CLI
+progress messages and debug logs can still include the UUID.

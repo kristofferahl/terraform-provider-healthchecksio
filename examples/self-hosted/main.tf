@@ -20,9 +20,11 @@ resource "healthchecksio_check" "bare_minimum" {
 }
 
 output "ping_url" {
-  value = healthchecksio_check.bare_minimum.ping_url
+  value     = healthchecksio_check.bare_minimum.ping_url
+  sensitive = true
 }
 
 output "pause_url" {
-  value = healthchecksio_check.bare_minimum.pause_url
+  value     = healthchecksio_check.bare_minimum.pause_url
+  sensitive = true
 }
