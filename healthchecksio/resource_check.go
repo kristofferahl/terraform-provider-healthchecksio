@@ -23,6 +23,15 @@ func resourceHealthcheck() *schema.Resource {
 		},
 
 		Schema: map[string]*schema.Schema{
+			// The check UUID is also the secret part of the ping URL.
+			// Keep the SDK's default ID schema and mark it sensitive.
+			"id": {
+				Type:        schema.TypeString,
+				Description: "UUID of the check",
+				Optional:    true,
+				Computed:    true,
+				Sensitive:   true,
+			},
 			"name": {
 				Type:        schema.TypeString,
 				Description: "Name of the check",
@@ -80,11 +89,13 @@ func resourceHealthcheck() *schema.Resource {
 				Type:        schema.TypeString,
 				Description: "Ping URL associated with this check",
 				Computed:    true,
+				Sensitive:   true,
 			},
 			"pause_url": {
 				Type:        schema.TypeString,
 				Description: "Pause URL associated with this check",
 				Computed:    true,
+				Sensitive:   true,
 			},
 			"desc": {
 				Type:        schema.TypeString,
@@ -128,8 +139,7 @@ func resourceHealthcheckCreate(d *schema.ResourceData, m interface{}) error {
 func resourceHealthcheckRead(d *schema.ResourceData, m interface{}) error {
 	client := m.(*healthchecksio.Client)
 
-	key := d.Id()
-	log.Printf("[INFO] Reading healthcheck with key: %s", key)
+	log.Print("[INFO] Reading healthcheck")
 
 	healthchecks, err := client.GetAll()
 	if err != nil {
@@ -192,7 +202,7 @@ func resourceHealthcheckUpdate(d *schema.ResourceData, m interface{}) error {
 	client := m.(*healthchecksio.Client)
 
 	key := d.Id()
-	log.Printf("[INFO] Updating healthcheck with key: %s", key)
+	log.Print("[INFO] Updating healthcheck")
 
 	healthcheck, err := createHealthcheckFromResourceData(d)
 	if err != nil {
@@ -204,7 +214,7 @@ func resourceHealthcheckUpdate(d *schema.ResourceData, m interface{}) error {
 	if hasChange(d) {
 		_, err = client.Update(key, *healthcheck)
 		if err != nil {
-			return fmt.Errorf("failed to update healthcheck: %s", err)
+			return fmt.Errorf("failed to update healthcheck: %s", redactCheckID(err, key))
 		}
 	}
 
@@ -215,13 +225,21 @@ func resourceHealthcheckDelete(d *schema.ResourceData, m interface{}) error {
 	client := m.(*healthchecksio.Client)
 
 	key := d.Id()
-	log.Printf("[INFO] Deleting healthcheck with key: %s", key)
+	log.Print("[INFO] Deleting healthcheck")
 
 	if _, err := client.Delete(key); err != nil {
-		return fmt.Errorf("error deleting healthcheck: %s", err)
+		return fmt.Errorf("error deleting healthcheck: %s", redactCheckID(err, key))
 	}
 
 	return nil
+}
+
+// The API client includes the request URL in errors from update and delete.
+func redactCheckID(err error, id string) string {
+	if id == "" {
+		return err.Error()
+	}
+	return strings.ReplaceAll(err.Error(), id, "[redacted]")
 }
 
 func createHealthcheckFromResourceData(d *schema.ResourceData) (*healthchecksio.Healthcheck, error) {

@@ -35,7 +35,8 @@ resource "healthchecksio_check" "test" {
 }
 
 output "ping_url" {
-  value = healthchecksio_check.test.ping_url
+  value     = healthchecksio_check.test.ping_url
+  sensitive = true
 }
 ```
 

@@ -1,6 +1,26 @@
 package healthchecksio
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
+
+func TestResourceHealthcheckSensitiveAttributes(t *testing.T) {
+	attrs := resourceHealthcheck().CoreConfigSchema().Attributes
+	for _, name := range []string{"id", "ping_url", "pause_url"} {
+		if attr := attrs[name]; attr == nil || !attr.Sensitive {
+			t.Errorf("expected %s to be sensitive", name)
+		}
+	}
+}
+
+func TestRedactCheckID(t *testing.T) {
+	err := errors.New("check test-id not found. DELETE https://example.com/checks/test-id >> 404")
+	want := "check [redacted] not found. DELETE https://example.com/checks/[redacted] >> 404"
+	if got := redactCheckID(err, "test-id"); got != want {
+		t.Errorf("redactCheckID() = %q, want %q", got, want)
+	}
+}
 
 func Test_generateSlugFromName(t *testing.T) {
 	type args struct {
